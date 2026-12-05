@@ -1,0 +1,13 @@
+[
+    {
+        "domain": "https://www.manhuathai.com",
+        "selector": {
+            "title": "div.post-title h1",
+            "cover": "div.summary_image img[data-src]",
+            "status": "div.summary_content .post-status .post-content_item:nth-child(2) .summary-content",
+            "genres": "div.summary_content .post-content .post-content_item:nth-child(5) .summary-content",
+            "updatedAt": "div.page-content-listing ul.main li span",
+            "chapter_list": "div.page-content-listing ul.main li.wp-manga-chapter"
+        }
+    }
+]
