@@ -1,6 +1,12 @@
-import sys, json, string, requests
+import os, sys, http, json, string, asyncio, requests, webbrowser, http.server
 from pathlib import Path
 from typing import TypedDict
+from bs4 import BeautifulSoup
+from pyclack.prompts import intro, outro
+from pyclack.prompts.text import text
+from pyclack.prompts.select import select
+from pyclack.core import Option
+from urllib.parse import urlparse
 
 print("\033]0;Manhuathai Offline Reader\007", end="")
 
@@ -30,6 +36,9 @@ class MangaEntry(TypedDict, total=False):
     chapters: list[ChapterItem]
 StorageData = dict[str, MangaEntry]
 
+def get_slug(url: str) -> str:
+    return urlparse(url).path.rstrip("/").split("/")[-1]
+
 def get_base_dir() -> Path:
     if getattr(sys, 'frozen', False):
         return Path(sys.executable).parent
@@ -42,6 +51,17 @@ def get_prefix() -> MangaPrefix:
             return json.load(f)
     else:
         return []
+
+def get_content(url: str) -> BeautifulSoup | None:
+    try:
+        response = session.get(url, headers={
+            'User-Agent': USER_AGENT,
+            'Referer': url
+        }, timeout=MAX_TIMEOUT)
+        return BeautifulSoup(response.text, 'html.parser') if response.status_code == 200 else None
+    except Exception as e:
+        print(f'Error in get_content: {type(e).__name__}: {e}')
+        return None
 
 class Storage:
     @staticmethod
@@ -57,13 +77,128 @@ class Storage:
 
 BASE_DIR = get_base_dir()
 BASE62_ALPHABET = string.digits + string.ascii_lowercase + string.ascii_uppercase
-USER_AGENT = 'Mozilla/5.0 (iPhone 17 Pro Max; CPU iPhone OS 19_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.8'
-VIEWER_DIR = BASE_DIR / 'application'
-STORAGE_PATH = VIEWER_DIR / 'storage.json'
-IMG_BASE = VIEWER_DIR / 'images'
-PREFIX_PATH = VIEWER_DIR / 'prefix.json'
+USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+CLIENT_DIR = BASE_DIR / 'application'
+STORAGE_PATH = CLIENT_DIR / 'storage.json'
+IMG_BASE = CLIENT_DIR / 'images'
+PREFIX_PATH = CLIENT_DIR / 'prefix.json'
 MAX_TIMEOUT = (24, 240)
 MAX_WORKER = 12
 PORT = 80
 
 session = requests.Session()
+
+def download_manga(url: str) -> None:
+    slug = get_slug(url)
+    prefix = get_prefix()
+    storage = Storage.get()
+    manga = storage.get(slug)
+
+    if manga:
+        outro(f"{manga['title']} already exists. Updating...")
+    else:
+
+        for source in prefix:
+            if source['domain'] in url:
+                selector = source['selector']
+                break
+        else:
+            outro(f"Source not found for URL: {url}")
+            return
+        content = get_content(url)
+        if content is None:
+            outro(f"Failed to fetch content from URL: {url}")
+            return
+        title = content.select_one(selector['title']).get_text(strip=True) if selector.get('title') else ''
+        cover = content.select_one(selector['cover'])['data-src'] if selector.get('cover') else ''
+        status = content.select_one(selector['status']).get_text(strip=True) if selector.get('status') else ''
+        genres = content.select_one(selector['genres']).get_text(strip=True) if selector.get('genres') else ''
+        updatedAt = content.select_one(selector['updatedAt']).get_text(strip=True) if selector.get('updatedAt') else ''
+        chapter_list_elem = content.select(selector['chapter_list']) if selector.get('chapter_list') else None
+        
+        chapters: list[ChapterItem] = []
+        if chapter_list_elem:
+            for chapter_elem in chapter_list_elem:
+                atag = chapter_elem.find('a')
+                chapter_date = chapter_elem.find('span', class_='chapter-release-date')
+                chapter_id = atag['href'].rstrip('/').split('/')[-1].split('-')[-1]
+                chapter_title = f"Chapter {chapter_id}"
+                chapters.append({'id': chapter_id, 'title': chapter_title, 'pages': [], 'updatedAt': chapter_date.get_text(strip=True) if chapter_date else ''})
+                # append local images url after download
+
+        manga_entry: MangaEntry = {
+            'title': title,
+            'cover': cover,
+            'status': status,
+            'genres': [g.strip() for g in genres.split(',')] if genres else [],
+            'updatedAt': updatedAt,
+            'chapters': chapters
+        }
+        storage[slug] = manga_entry
+        Storage.set(storage)
+        outro(f"Manga '{title}' downloaded/updated successfully.")
+
+class SPAHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(CLIENT_DIR), **kwargs)
+    def do_GET(self):
+        path = self.translate_path(self.path)
+        if os.path.isfile(path):
+            return super().do_GET()
+        self.path = "/index.html"
+        return super().do_GET()
+
+class ReusableHTTPServer(http.server.ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+def start_server() -> None:
+    if not CLIENT_DIR.is_dir():
+        raise FileNotFoundError(
+            f"Build directory not found: {CLIENT_DIR}\n"
+            "Please run 'npm run build' first."
+        )
+    server = ReusableHTTPServer(("127.0.0.1", PORT), SPAHandler)
+    url = f"http://localhost:{PORT}/"
+    print(f"\nServer running at {url}")
+    print("Press Ctrl+C to stop\n")
+    webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping server...")
+    finally:
+        server.shutdown()
+        server.server_close()
+        print("Server stopped.")
+
+async def menu_async() -> None:
+    intro('Manhuathai Offline Reader')
+    choice = await select(
+        'Select progress:',
+        options=[
+            Option('download', 'Download / Update Manga'),
+            Option('read',     'Start Read (offline)'),
+            Option('exit',     'Exit'),
+        ]
+    )
+    if choice == 'download':
+        url = await text(
+            'Manhuathai URL:',
+            placeholder='https://www.manhuathai.com/manga/...',
+            validate=lambda v: 'Please type URL' if not v.strip() else None
+        )
+        outro('')
+        download_manga(url.strip())
+        # await menu_async()
+    elif choice == 'read':
+        outro('Starting server...')
+        start_server()
+    else:
+        outro('Bye!')
+
+def menu() -> None:
+    asyncio.run(menu_async())
+
+if __name__ == '__main__':
+    menu()
