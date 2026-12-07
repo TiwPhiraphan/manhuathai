@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from "svelte";
     import {
         ArrowLeft,
         BookOpen,
@@ -15,11 +14,12 @@
     import { navigate, route } from "../router";
     import type { ChapterItem, MangaEntry, StorageSchema } from "../types/storage";
 
-    const slug = route.params.slug as string;
-    const chapterId = route.params.chapter as string;
+    const slug = $derived(route.params.slug ?? "");
+    const chapterId = $derived(route.params.chapter ?? "");
     let manga = $state<MangaEntry | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let loadRequestId = 0;
 
     const chapters = $derived.by(() =>
         [...(manga?.chapters ?? [])].sort((a, b) => {
@@ -42,7 +42,8 @@
         chapterIndex > 0 ? chapters[chapterIndex - 1] : null,
     );
 
-    async function loadManga() {
+    async function loadManga(mangaSlug = slug) {
+        const requestId = ++loadRequestId;
         loading = true;
         error = null;
         try {
@@ -54,15 +55,17 @@
                 throw new Error(`โหลดข้อมูลไม่สำเร็จ (HTTP ${response.status})`);
             }
             const data = (await response.json()) as StorageSchema;
-            manga = Object.hasOwn(data, slug) ? data[slug] : null;
+            if (requestId !== loadRequestId) return;
+            manga = Object.hasOwn(data, mangaSlug) ? data[mangaSlug] : null;
         } catch (cause) {
+            if (requestId !== loadRequestId) return;
             error =
                 cause instanceof Error
                     ? cause.message
                     : "เกิดข้อผิดพลาดในการโหลดข้อมูล";
             toast.error(error);
         } finally {
-            loading = false;
+            if (requestId === loadRequestId) loading = false;
         }
     }
 
@@ -88,7 +91,9 @@
         }
     }
 
-    onMount(loadManga);
+    $effect(() => {
+        void loadManga(slug);
+    });
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
@@ -105,7 +110,7 @@
             <p class="mt-2 text-sm text-zinc-400">{error}</p>
             <button
                 type="button"
-                onclick={loadManga}
+                onclick={() => loadManga()}
                 class="mt-5 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
             >
                 ลองโหลดอีกครั้ง

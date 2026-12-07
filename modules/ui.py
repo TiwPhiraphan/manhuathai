@@ -19,6 +19,10 @@ class SPAHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(CLIENT_DIR), **kwargs)
 
+    def log_request(self, code="-", size="-"):
+        _ = code, size
+        return
+
     def do_GET(self):
         path = self.translate_path(self.path)
         if os.path.isfile(path):

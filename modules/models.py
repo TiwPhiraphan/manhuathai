@@ -10,6 +10,7 @@ class MangaSelector(TypedDict):
     chapter_list: str
     chapter_link: str
     chapter_updatedAt: str
+    chapter_list_images: str
 
 
 class MangaSource(TypedDict):

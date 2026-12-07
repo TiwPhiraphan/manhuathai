@@ -1,4 +1,10 @@
-export type MangaStatus = 'OnGoing' | 'Completed' | 'Canceled' | 'On Hold' | 'Upcoming';
+export type MangaStatus =
+  | 'Ongoing'
+  | 'Completed'
+  | 'Canceled'
+  | 'On Hold'
+  | 'Upcoming'
+  | 'Hiatus';
 
 export interface ChapterItem {
   id: string;

@@ -1,0 +1,23 @@
+[project]
+name = "manga-dl"
+version = "0.1.0"
+description = "Offline ManhuaThai downloader and reader"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4",
+    "Pillow",
+    "pyclack-cli",
+    "requests",
+    "tldextract",
+]
+
+[dependency-groups]
+build = ["pyinstaller"]
+test = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

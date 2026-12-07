@@ -38,6 +38,9 @@ async def download_manhua(manga_url: str) -> str | None:
     if not manga_selector:
         domain = tldextract.extract(manga_url)
         return f"Domain not supported: {domain.domain}.{domain.suffix}"
+    chapter_images_selector = manga_selector.get('chapter_list_images')
+    if not chapter_images_selector:
+        return f"Missing chapter_list_images selector for: {manga_url}"
 
     manga_slug = get_slug(manga_url)
     if not manga_slug or manga_slug in {'.', '..'} or '/' in manga_slug or '\\' in manga_slug:
@@ -197,7 +200,8 @@ async def download_manhua(manga_url: str) -> str | None:
                 executor.submit(
                     download_images,
                     chapter_urls[chapter['id']],
-                    manga_image_dir / chapter['id']
+                    manga_image_dir / chapter['id'],
+                    chapter_images_selector
                 ): chapter
                 for chapter in selected_chapters
             }

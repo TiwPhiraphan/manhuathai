@@ -9,7 +9,8 @@
             "updatedAt": "div.page-content-listing ul.main li span",
             "chapter_list": "div.page-content-listing ul.main li.wp-manga-chapter",
             "chapter_link": "a",
-            "chapter_updatedAt": "span.chapter-release-date"
+            "chapter_updatedAt": "span.chapter-release-date",
+            "chapter_list_images": "div.read-container .text-center"
         }
     }
 ]

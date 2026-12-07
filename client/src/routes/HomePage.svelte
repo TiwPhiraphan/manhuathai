@@ -15,6 +15,7 @@
     import { toggleMode, mode } from "mode-watcher";
     import { navigate } from "../router";
     import type { ChapterItem, MangaWithSlug } from "../types/storage";
+    import { statusLabel } from "../utils/status";
 
     let mangas = $state<MangaWithSlug[]>([]);
     let loading = $state(true);
@@ -380,7 +381,7 @@
                                 <span
                                     class="absolute top-2 left-2 rounded-lg bg-amber-500/90 px-2 py-0.5 text-[10px] font-semibold text-white uppercase backdrop-blur-xs"
                                 >
-                                    {manga.status}
+                                    {statusLabel(manga.status)}
                                 </span>
                             {/if}
                         </div>
@@ -441,7 +442,7 @@
                                     <span
                                         class="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400"
                                     >
-                                        {manga.status}
+                                        {statusLabel(manga.status)}
                                     </span>
                                 {/if}
                             </div>

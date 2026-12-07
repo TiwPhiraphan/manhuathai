@@ -9,7 +9,7 @@ import requests
 from bs4 import BeautifulSoup
 from PIL import Image
 
-from .config import CLIENT_DIR, MAX_TIMEOUT, USER_AGENT
+from .config import BASE62_ALPHABET, CLIENT_DIR, MAX_TIMEOUT, USER_AGENT
 from .models import ScrambledImage
 
 
@@ -98,13 +98,14 @@ def decode_scrambled_image(script: str) -> ScrambledImage | None:
     payload, radix, count, dictionary = match.groups()
     radix = int(radix)
     count = int(count)
+    if not 2 <= radix <= len(BASE62_ALPHABET):
+        return None
     words = dictionary.split("|")
 
     def encode(number: int) -> str:
-        chars = "0123456789abcdefghijklmnopqrstuvwxyz"
         result = ""
         while number:
-            result = chars[number % radix] + result
+            result = BASE62_ALPHABET[number % radix] + result
             number //= radix
         return result or "0"
 
@@ -134,11 +135,11 @@ def decode_scrambled_image(script: str) -> ScrambledImage | None:
     return {'src': source_match.group(1), 'pieces': pieces}
 
 
-def download_images(url: str, output: Path) -> list[str]:
+def download_images(url: str, output: Path, chapter_images_selector: str) -> list[str]:
     page_content = get_content(url)
     if page_content is None:
         return []
-    image_container = page_content.select_one('.read-container .text-center')
+    image_container = page_content.select_one(chapter_images_selector)
     content_elements = image_container.find_all(['img', 'script']) if image_container else []
     image_paths: list[str] = []
     for element_index, content_element in enumerate(content_elements, start=1):

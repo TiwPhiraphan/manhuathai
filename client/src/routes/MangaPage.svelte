@@ -18,6 +18,7 @@
     import NotFound from "../AppNotFound.svelte";
     import { navigate, route } from "../router";
     import type { ChapterItem, MangaEntry, StorageSchema } from "../types/storage";
+    import { statusLabel } from "../utils/status";
 
     const slug = route.params.slug as string;
     let manga = $state<MangaEntry | null>(null);
@@ -70,13 +71,6 @@
         return new Intl.DateTimeFormat("th-TH", {
             dateStyle: "medium",
         }).format(date);
-    }
-
-    function statusLabel(status?: string) {
-        if (status === "Ongoing") return "กำลังดำเนินเรื่อง";
-        if (status === "Completed") return "จบแล้ว";
-        if (status === "Hiatus") return "พักอัปเดต";
-        return status;
     }
 
     onMount(loadManga);

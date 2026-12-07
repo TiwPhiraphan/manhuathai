@@ -1,0 +1,93 @@
+name: Release client
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "client-v*"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install client dependencies
+        working-directory: client
+        run: bun install --frozen-lockfile
+
+      - name: Check client
+        working-directory: client
+        run: bun run check
+
+      - name: Build client
+        working-directory: client
+        run: bun run build
+
+      - name: Package clean client files
+        shell: bash
+        run: |
+          stage="$(mktemp -d)"
+          mkdir -p "$stage/assets"
+          cp application/index.html application/prefix.json "$stage/"
+          cp -R application/assets/. "$stage/assets/"
+          cp application/favicon.ico application/apple-touch-icon.png "$stage/"
+          (cd "$stage" && zip -qr "$GITHUB_WORKSPACE/application-client.zip" \
+            index.html prefix.json favicon.ico apple-touch-icon.png assets)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-bundle
+          path: application-client.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/client-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-bundle
+          path: release-assets
+
+      - name: Version client asset
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^client-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Expected a client-vX.Y.Z tag, got: $tag" >&2
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          asset="application-client-v${version}.zip"
+          cp release-assets/application-client.zip "$asset"
+          sha256sum "$asset" > "$asset.sha256"
+
+      - name: Publish client release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          version="${tag#client-v}"
+          asset="application-client-v${version}.zip"
+          checksum="${asset}.sha256"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" "$checksum" --clobber
+          else
+            gh release create "$tag" "$asset" "$checksum" \
+              --title "ManhuaThai Client v${version}" \
+              --verify-tag
+          fi
