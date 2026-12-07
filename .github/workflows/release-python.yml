@@ -47,13 +47,13 @@ jobs:
         run: >-
           uv run --locked --no-sync pyinstaller --clean --noconfirm --onefile --console
           --name manga-dl --icon "$env:RUNNER_TEMP\manga-dl.ico"
-          --collect-all pyclack --collect-all tldextract app.py
+          --collect-all pyclack --collect-all tldextract --copy-metadata readchar app.py
 
       - name: Build Linux executable
         if: runner.os == 'Linux'
         run: >-
           uv run --locked --no-sync pyinstaller --clean --noconfirm --onefile --console
-          --name manga-dl --collect-all pyclack --collect-all tldextract app.py
+          --name manga-dl --collect-all pyclack --collect-all tldextract --copy-metadata readchar app.py
           && mv dist/manga-dl dist/manga-dl-linux
 
       - uses: actions/upload-artifact@v4
