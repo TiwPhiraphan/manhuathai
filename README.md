@@ -10,7 +10,7 @@ Offline ManhuaThai downloader and local web reader.
 
 ## Quick Start (Release Binary)
 
-1. Download `manga-dl.exe` (Windows) or `manga-dl-linux` (Linux) from the [Releases](../../releases) page.
+1. Download `manga-dl.exe` (Windows), `manga-dl-linux` (Linux x86_64), or `manga-dl-linux-arm64` (Linux ARM64 / Termux Debian) from the [Releases](../../releases) page.
 2. Run the executable in your terminal:
 
 ```powershell
