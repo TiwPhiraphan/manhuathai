@@ -84,7 +84,7 @@ def stitch_image(url: str, referer: str, pattern: list[list[int]], output_path: 
             ))
             canvas.paste(tile, (destination_x, destination_y))
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        canvas.save(output_path)
+        canvas.save(output_path, format='WEBP', quality=90, method=6)
 
 
 def decode_scrambled_image(script: str) -> ScrambledImage | None:
