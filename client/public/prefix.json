@@ -7,7 +7,9 @@
             "status": "div.summary_content .post-status .post-content_item:nth-child(2) .summary-content",
             "genres": "div.summary_content .post-content .post-content_item:nth-child(5) .summary-content",
             "updatedAt": "div.page-content-listing ul.main li span",
-            "chapter_list": "div.page-content-listing ul.main li.wp-manga-chapter"
+            "chapter_list": "div.page-content-listing ul.main li.wp-manga-chapter",
+            "chapter_link": "a",
+            "chapter_updatedAt": "span.chapter-release-date"
         }
     }
 ]
