@@ -79,7 +79,6 @@ async def menu_async() -> None:
                 placeholder='https://www.manhuathai.com/manga/...',
                 validate=lambda value: 'Please type URL' if not value.strip() else None
             )
-            outro('')
             error_message = await download_manhua(manga_url.strip())
         elif choice == 'delete':
             storage = Storage.get()

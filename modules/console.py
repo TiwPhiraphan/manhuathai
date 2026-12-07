@@ -19,4 +19,4 @@ def log_error(message: str) -> None:
 
 
 def log_status(message: str) -> None:
-    print(f"{GRAY}│{RESET} {message}", flush=True)
+    print(f"{GRAY}│{RESET}  {message}", flush=True)

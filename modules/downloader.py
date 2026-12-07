@@ -141,7 +141,7 @@ async def download_manhua(manga_url: str) -> str | None:
         preview = ', '.join(chapter_ids[:20])
         if len(chapter_ids) > 20:
             preview += f", ... ({len(chapter_ids) - 20} more)"
-        outro(f"New chapters available: {preview}")
+        log_status(f"New chapters available: {preview}")
 
         numeric_chapter_ids: dict[str, Decimal] = {}
         for chapter in pending_chapters:
