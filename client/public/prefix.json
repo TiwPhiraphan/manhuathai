@@ -16,7 +16,7 @@
     {
         "domain": "https://www.xn--l3c0azab5a2gta.com",
         "selector": {
-            "title": "div.titlemove h1.entry-title",
+            "title": "div.info-right div#titlemove h1.entry-title",
             "cover": "div.info-left div.thumb img[src]",
             "status": "div.tsinfo div.imptdt:nth-child(1) i",
             "genres": "div.info-right span.mgen",
