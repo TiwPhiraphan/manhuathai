@@ -2,6 +2,7 @@ import asyncio
 import http.server
 import os
 import shutil
+import threading
 import webbrowser
 
 from pyclack.core import Option
@@ -36,40 +37,47 @@ class ReusableHTTPServer(http.server.ThreadingHTTPServer):
     daemon_threads = True
 
 
-def server() -> None:
+def start_server() -> tuple[ReusableHTTPServer, threading.Thread]:
     if not CLIENT_DIR.is_dir():
         raise FileNotFoundError(
             f"Build directory not found: {CLIENT_DIR}\n"
             "Please run 'npm run build' first."
         )
     http_server = ReusableHTTPServer(("127.0.0.1", PORT), SPAHandler)
+    server_thread = threading.Thread(target=http_server.serve_forever, daemon=True)
+    server_thread.start()
     server_url = f"http://localhost:{PORT}/"
-    print(f"\nServer running at {server_url}")
-    print("Press Ctrl+C to stop\n")
     webbrowser.open(server_url)
-    try:
-        http_server.serve_forever()
-    except KeyboardInterrupt:
-        print("\nStopping server...")
-    finally:
-        http_server.shutdown()
-        http_server.server_close()
-        print("Server stopped.")
+    return http_server, server_thread
+
+
+def stop_server(
+    http_server: ReusableHTTPServer, server_thread: threading.Thread
+) -> None:
+    http_server.shutdown()
+    http_server.server_close()
+    server_thread.join(timeout=2)
 
 
 async def menu_async() -> None:
     error_message: str | None = None
+    active_server: tuple[ReusableHTTPServer, threading.Thread] | None = None
     while True:
         intro('Manhuathai Offline Reader')
         if error_message:
             log_error(f"Error: {error_message}")
             error_message = None
+        read_option = (
+            Option('stop_read', 'Stop Read (offline)')
+            if active_server is not None
+            else Option('read', 'Start Read (offline)')
+        )
         choice = await select(
             'Select progress:',
             options=[
                 Option('download', 'Download / Update Manhua'),
                 Option('delete', 'Delete Downloaded Manhua'),
-                Option('read', 'Start Read (offline)'),
+                read_option,
                 Option('exit', 'Exit'),
             ]
         )
@@ -114,10 +122,20 @@ async def menu_async() -> None:
             Storage.set(storage)
             outro(f"'{manga_title}' deleted successfully.")
         elif choice == 'read':
-            outro('Starting server...')
-            server()
-            return
+            try:
+                active_server = start_server()
+                outro(f"Server running at http://localhost:{PORT}/")
+            except Exception as exc:
+                error_message = str(exc)
+        elif choice == 'stop_read':
+            if active_server is not None:
+                stop_server(*active_server)
+                active_server = None
+            outro('Server stopped.')
         else:
+            if active_server is not None:
+                stop_server(*active_server)
+                active_server = None
             outro('Program terminated.')
             return
 
