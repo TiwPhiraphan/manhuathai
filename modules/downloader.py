@@ -58,10 +58,20 @@ async def download_manhua(manga_url: str) -> str | None:
         element = page_content.select_one(css_selector) if css_selector else None
         return element.get_text(strip=True) if element else ''
 
+    def get_genres() -> list[str]:
+        css_selector = manga_selector.get('genres')
+        element = page_content.select_one(css_selector) if css_selector else None
+        if not element:
+            return []
+        links = [a.get_text(strip=True) for a in element.select('a')]
+        links = [g for g in links if g]
+        if links:
+            return links
+        return [g.strip() for g in element.get_text().split(',') if g.strip()]
+
     manga_title = get_text('title') or (stored_manga or {}).get('title', '')
     manga_status = get_text('status') or (stored_manga or {}).get('status', '')
-    genres_text = get_text('genres')
-    manga_genres = [genre.strip() for genre in genres_text.split(',') if genre.strip()]
+    manga_genres = get_genres() or (stored_manga or {}).get('genres', [])
     updated_at = get_text('updatedAt') or (stored_manga or {}).get('updatedAt', '')
     log_status(f"Loaded manga: {manga_title or manga_slug}")
 
