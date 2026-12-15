@@ -12,5 +12,19 @@
             "chapter_updatedAt": "span.chapter-release-date",
             "chapter_list_images": "div.read-container .text-center"
         }
+    },
+    {
+        "domain": "https://www.xn--l3c0azab5a2gta.com",
+        "selector": {
+            "title": "div.titlemove h1.entry-title",
+            "cover": "div.info-left div.thumb img[src]",
+            "status": "div.tsinfo div.imptdt:nth-child(1) i",
+            "genres": "div.info-right span.mgen",
+            "updatedAt": "div.tsinfo div.imptdt:nth-child(7) i",
+            "chapter_list": "div.info-right div.eplister ul.clstyle li",
+            "chapter_link": "a",
+            "chapter_updatedAt": "span.chapterdate",
+            "chapter_list_images": "div.wrapper div#readerarea"
+        }
     }
 ]
